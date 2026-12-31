@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders the SVG blocks of the profile README (EN + PT-BR, light + dark).
 
-    python .github/readme/build.py            # banner, project cards, stack, contact buttons
+    python .github/readme/build.py            # banner, path, cards, studying strip, stack, contact buttons
     python .github/readme/build.py activity   # activity card (run daily by .github/workflows/activity.yml)
 
 Text is converted to outlines at build time (HarfBuzz shaping, kerning included), so every
@@ -42,31 +42,54 @@ THEMES = {
     "dark": {"bg": "#151b23", "chip": "#262c36", "icon": "#262c36", "fg": "#f0f6fc", "mute": "#9198a1", "faint": "#656c76", "line": "#3d444d"},
     "light": {"bg": "#f6f8fa", "chip": "#e6eaef", "icon": "#e6eaef", "fg": "#1f2328", "mute": "#59636e", "faint": "#818b98", "line": "#d1d9e0"},
 }
-ACCENT = {"rotor": "#7aa2f7", "prazinho": "#2fc68a", "talos": "#ef5f67", "rigor": "#e9a23b"}
+# One colour per project, in the order the cards appear in the README.
+ACCENT = {"rr": "#a683d8", "talos": "#ef5f67", "rotor": "#7aa2f7", "rigor": "#e9a23b", "prazinho": "#2fc68a"}
 
 COPY = {
     "en": {
         "location": "Belém, BR · UTC−3",
-        "role": "Full stack developer · Founder of BKode",
+        "role": "Automation & AI · Founder of BKode",
         "typing": [
-            "building Rotor, a trading bot on Binance",
-            "shipping Prazinho, finance for small resellers",
             "automating data at RR Chevrolet",
-            "studying Information Systems at UFRA",
+            "building Talos, AI support on WhatsApp",
+            "running Rotor, a trading bot on Binance",
+            "studying mobile and cybersecurity",
         ],
+        "path": {
+            "label": "Path, from 2022 to now",
+            "stops": [
+                ("2022–23", "Web", "First steps, at IFPA. HTML, CSS and JavaScript, then PHP with MySQL."),
+                ("Jan 2024", "Desktop", "A store system in C# and MariaDB. BKode starts the same year."),
+                ("2025", "Product", "Products and client systems at BKode. Rotor begins, still called TradeMind."),
+                ("2026", "Automation & AI", "Bots at RR Chevrolet, Talos on WhatsApp, Rotor running real money."),
+                ("now", "Studying", "Mobile and cybersecurity, two studies in progress."),
+            ],
+        },
+        "studying": {"label": "Studying", "tag": "studying", "items": ["Mobile", "Cybersecurity"]},
         "stack": {"Languages": ["TypeScript", "JavaScript", "Python"], "Frontend": ["React", "NextJS", "Vite", "TailwindCSS"], "Backend": ["NodeJS", "ExpressJS", "Prisma", "Supabase"], "Data": ["PostgreSQL", "Redis", "SQLite"], "Delivery": ["Vitest", "Docker", "GithubActions", "Vercel"]},
         "buttons": {"linkedin": "LinkedIn", "email": "E-mail", "portfolio": "Portfolio"},
         "activity": {"title": "Activity", "aside": "last 12 months", "total": "contributions", "current": "current streak", "longest": "longest streak", "day": "day", "days": "days", "months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", "pending": "Updated daily by a GitHub Action"},
     },
     "pt": {
         "location": "Belém, BR · UTC−3",
-        "role": "Desenvolvedor full stack · Fundador da BKode",
+        "role": "Automação e IA · Fundador da BKode",
         "typing": [
-            "construindo o Rotor, robô de trading na Binance",
-            "evoluindo o Prazinho, finanças pra revendedor",
             "automatizando dados na RR Chevrolet",
-            "cursando Sistemas de Informação na UFRA",
+            "construindo o Talos, IA no WhatsApp",
+            "operando o Rotor, robô de trading na Binance",
+            "estudando mobile e cibersegurança",
         ],
+        "path": {
+            "label": "Trajetória, de 2022 até agora",
+            "stops": [
+                ("2022–23", "Web", "Começo dos estudos, no IFPA. HTML, CSS e JavaScript, depois PHP com MySQL."),
+                ("jan/2024", "Desktop", "Sistema de loja em C# e MariaDB. No mesmo ano nasce a BKode."),
+                ("2025", "Produto", "Produtos e sistemas para clientes na BKode. Nasce o Rotor, ainda TradeMind."),
+                ("2026", "Automação e IA", "Robôs na RR Chevrolet, Talos no WhatsApp, Rotor com dinheiro real."),
+                ("agora", "Estudando", "Mobile e cibersegurança, dois estudos em andamento."),
+            ],
+        },
+        "studying": {"label": "Estudando", "tag": "em estudo", "items": ["Mobile", "Cibersegurança"]},
         "stack": {"Linguagens": ["TypeScript", "JavaScript", "Python"], "Front-end": ["React", "NextJS", "Vite", "TailwindCSS"], "Back-end": ["NodeJS", "ExpressJS", "Prisma", "Supabase"], "Dados": ["PostgreSQL", "Redis", "SQLite"], "Entrega": ["Vitest", "Docker", "GithubActions", "Vercel"]},
         "buttons": {"linkedin": "LinkedIn", "email": "E-mail", "portfolio": "Portfólio"},
         "activity": {"title": "Atividade", "aside": "últimos 12 meses", "total": "contribuições", "current": "sequência atual", "longest": "maior sequência", "day": "dia", "days": "dias", "months": "jan fev mar abr mai jun jul ago set out nov dez", "pending": "Atualizado todo dia por uma GitHub Action"},
@@ -74,33 +97,54 @@ COPY = {
 }
 
 PROJECTS = [
+    # `link: False` draws the card without the arrow: there is nothing public to open.
     {
-        "slug": "rotor",
-        "name": "Rotor",
-        "stack": "React · Supabase · Edge Functions · Binance API",
-        "en": ("Trading", "Trading bot running real money on Binance. Every order passes an idempotent lock. Live since September 2026."),
-        "pt": ("Trading", "Robô de trading com dinheiro real na Binance. Toda ordem passa por uma trava idempotente. No ar desde setembro de 2026."),
-    },
-    {
-        "slug": "prazinho",
-        "name": "Prazinho",
-        "stack": "React · TypeScript · Supabase · Vitest",
-        "en": ("Finance", "Sales on credit, inventory and month-end close for small resellers. Row-level security on every table."),
-        "pt": ("Finanças", "Venda a prazo, estoque e fechamento do mês para pequeno revendedor. RLS em todas as tabelas."),
+        "slug": "rr",
+        "name": "RR Chevrolet",
+        "stack": "Python · Rocketbot",
+        "link": True,
+        "en": ("Automation", "Python and Rocketbot bots cross CRM events with ad leads and deliver the KPI report. A fixed matching window cut about 92% of false positives."),
+        "pt": ("Automação", "Robôs em Python e Rocketbot cruzam CRM e leads dos anúncios e entregam o KPI. Cerca de 92% menos falsos positivos na conciliação."),
     },
     {
         "slug": "talos",
         "name": "Talos",
         "stack": "Node.js · Baileys · Gemini · Next.js",
+        "link": True,
         "en": ("AI support", "WhatsApp support with AI for small businesses. When the model fails, the chat goes to a human instead of waiting."),
         "pt": ("Atendimento IA", "Atendimento no WhatsApp com IA para pequenas empresas. Se o modelo falha, a conversa vai para um humano."),
+    },
+    {
+        "slug": "rotor",
+        "name": "Rotor",
+        "stack": "React · Supabase · Edge Functions · Binance API",
+        "link": True,
+        "en": ("Trading", "Trading bot running real money on Binance. Every order passes an idempotent lock. Live since September 2026."),
+        "pt": ("Trading", "Robô de trading com dinheiro real na Binance. Toda ordem passa por uma trava idempotente. No ar desde setembro de 2026."),
     },
     {
         "slug": "rigor",
         "name": "Rigor",
         "stack": "Python · SQLite · Supabase · React",
+        "link": True,
         "en": ("Data", "Fifteen years of CVM filings turned into twelve indicators per B3 company, each traceable to its source."),
         "pt": ("Dados", "Quinze anos de balanços da CVM viram doze indicadores por empresa da B3, cada um rastreável até a origem."),
+    },
+    {
+        "slug": "prazinho",
+        "name": "Prazinho",
+        "stack": "React · TypeScript · Supabase · Vitest",
+        "link": True,
+        "en": ("Web · 2026", "Sales on credit, inventory and month-end close for small resellers. Row-level security on every table."),
+        "pt": ("Web · 2026", "Venda a prazo, estoque e fechamento do mês para pequeno revendedor. RLS em todas as tabelas."),
+    },
+    {
+        "slug": "loja",
+        "name": "Sistema de Loja",
+        "stack": "C# · WinForms · MariaDB",
+        "link": False,
+        "en": ("Desktop · 2024", "Store management for Windows: customers, products, suppliers and taxes, from the form to the database."),
+        "pt": ("Desktop · 2024", "Sistema de loja para Windows: clientes, produtos, fornecedores e tributos, do formulário ao banco."),
     },
 ]
 
@@ -270,9 +314,9 @@ def banner(lang: str, theme: dict) -> Svg:
     svg.defs.append(f'<clipPath id="card"><rect width="{W}" height="{H}" rx="18"/></clipPath>')
     svg.body.append('<g clip-path="url(#card)">')
     svg.rect(0, 0, W, H, theme["bg"])
-    # Four project colours as a single hairline across the top.
+    # The project colours as a single hairline across the top.
     for index, colour in enumerate(ACCENT.values()):
-        svg.rect(index * W / 4, 0, W / 4, 5, colour)
+        svg.rect(index * W / len(ACCENT), 0, W / len(ACCENT), 5, colour)
 
     meta = mono(15)
     svg.text(meta, "~/bk-marcosr", 44, 56, theme["faint"])
@@ -327,7 +371,8 @@ def banner(lang: str, theme: dict) -> Svg:
 def card(project: dict, lang: str, theme: dict) -> Svg:
     W, H = 490, 232
     category, description = project[lang]
-    colour = ACCENT[project["slug"]]
+    # A project without an accent of its own (older work) gets a neutral marker.
+    colour = ACCENT.get(project["slug"], theme["mute"])
     svg = Svg(f"{project['name']} — {category}. {description} Stack: {project['stack']}.", W, H)
     svg.rect(0, 0, W, H, theme["bg"], rx=14)
 
@@ -341,12 +386,65 @@ def card(project: dict, lang: str, theme: dict) -> Svg:
     svg.text(chip, category, W - 28 - chip_w / 2, 45, theme["mute"], anchor="middle")
 
     body = sans(18)
-    for index, line in enumerate(body.wrap(description, W - 56)[:3]):
+    lines = body.wrap(description, W - 56)
+    if len(lines) > 3:
+        sys.exit(f"Card '{project['slug']}' ({lang}): the description needs {len(lines)} lines, the card fits 3. Shorten it.")
+    for index, line in enumerate(lines):
         svg.text(body, line, 28, 98 + index * 27, theme["fg"])
 
     svg.rect(28, 168, W - 56, 1, theme["line"])
     svg.text(mono(13.5), project["stack"], 28, 202, theme["mute"])
-    svg.icon("arrow", W - 28 - 20, 186, 20, colour, 2.2)
+    if project["link"]:
+        svg.icon("arrow", W - 28 - 20, 186, 20, colour, 2.2)
+    return svg
+
+
+def timeline(lang: str, theme: dict) -> Svg:
+    """The path as five stops on one line. Neutral on purpose: colour belongs to the projects."""
+    copy = COPY[lang]["path"]
+    stops = copy["stops"]
+    W, pad, top = 1000, 40, 38
+    column = (W - pad * 2) / len(stops)
+    when_t, name_t, body_t = mono(14), display(22, 600, -0.03), sans(16)
+    wrapped = [body_t.wrap(text, column - 24) for _, _, text in stops]
+    H = top + 108 + (max(len(lines) for lines in wrapped) - 1) * 24 + 36
+    svg = Svg(f"{copy['label']}. " + " ".join(f"{when}: {name}. {text}" for when, name, text in stops), W, H)
+    svg.rect(0, 0, W, H, theme["bg"], rx=14)
+    svg.rect(pad, top + 6, W - pad * 2, 1, theme["line"])
+    for index, ((when, name, _), lines) in enumerate(zip(stops, wrapped)):
+        x = pad + index * column
+        if index == len(stops) - 1:
+            # Still in progress: an open square.
+            svg.rect(x, top, 13, 13, theme["bg"])
+            svg.rect(x + 1, top + 1, 11, 11, "none", extra=f' stroke="{theme["fg"]}" stroke-width="2"')
+        else:
+            # The current work is the strongest mark; what came before steps back.
+            svg.rect(x, top, 13, 13, theme["fg"] if index == len(stops) - 2 else theme["faint"])
+        svg.text(when_t, when, x, top + 46, theme["faint"])
+        svg.text(name_t, name, x, top + 76, theme["fg"])
+        for row, line in enumerate(lines):
+            svg.text(body_t, line, x, top + 108 + row * 24, theme["mute"])
+    return svg
+
+
+def studying(lang: str, theme: dict) -> Svg:
+    """What is being studied now. No card and no link: there is nothing to open yet."""
+    copy = COPY[lang]["studying"]
+    items = copy["items"]
+    W, H = 1000, 88
+    column = W / len(items)
+    svg = Svg(f"{copy['label']}: {', '.join(items)}.", W, H)
+    svg.rect(0, 0, W, H, theme["bg"], rx=14)
+    name_t, chip_t = display(26, 600, -0.03), sans(14, 500)
+    chip_w = chip_t.width(copy["tag"]) + 26
+    for index, item in enumerate(items):
+        x = index * column
+        if index:
+            svg.rect(x, 22, 1, H - 44, theme["line"])
+        svg.rect(x + 33, H / 2 - 5, 10, 10, "none", extra=f' stroke="{theme["fg"]}" stroke-width="2"')
+        svg.text(name_t, item, x + 56, H / 2 + name_t.cap / 2, theme["fg"])
+        svg.rect(x + column - 32 - chip_w, H / 2 - 14, chip_w, 28, theme["chip"], rx=14)
+        svg.text(chip_t, copy["tag"], x + column - 32 - chip_w / 2, H / 2 + 5, theme["mute"], anchor="middle")
     return svg
 
 
@@ -529,6 +627,8 @@ def build_static() -> None:
         for lang in LANGS:
             out = ASSETS / lang / theme_name
             write(out / "banner.svg", banner(lang, theme))
+            write(out / "timeline.svg", timeline(lang, theme))
+            write(out / "studying.svg", studying(lang, theme))
             for project in PROJECTS:
                 write(out / f"card-{project['slug']}.svg", card(project, lang, theme))
             write(out / "stack.svg", stack(lang, theme_name, theme))
